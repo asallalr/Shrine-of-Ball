@@ -1,0 +1,21 @@
+{
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "description": "Shrine of Ball — football stats, matches, chat and calls hub for FC Strawnana (Kut, Iraq), season 2026-2027. Standalone: npm install && npm start.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "main": "server/index.js",
+  "name": "shrine-of-ball",
+  "private": true,
+  "scripts": {
+    "dev": "node server/index.js",
+    "start": "node server/index.js",
+    "postinstall": "node scripts/unpack-assets.js",
+    "prestart": "node scripts/unpack-assets.js"
+  },
+  "type": "commonjs",
+  "version": "1.0.0"
+}
