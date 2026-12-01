@@ -490,19 +490,21 @@ function viewHome(){
   var lm=latestMatch();
   var goldPerf=perfsOfMatch(lm.id).find(function(f){return f.medal==="gold"});
   var hero=playerById(lm.aw.gold);
-  var topScorer=DB.players.slice().sort(function(a,b){return (b.g||0)-(a.g||0)})[0];
-  var topAssist=DB.players.slice().sort(function(a,b){return (b.a||0)-(a.a||0)})[0];
-  var topEnergy=DB.players.filter(function(p){return p.e!=null}).sort(function(a,b){return b.e-a.e})[0];
-  var h='<div class="fc-hero fc-cut hero" style="margin-top:14px"><div class="hero-grid"><div>'
+  var playedCount=DB.matches.filter(function(m){return m.sa!=null}).length;
+  var teamGoals=DB.players.reduce(function(s,p){return s+(p.g||0)},0);
+  var teamAssists=DB.players.reduce(function(s,p){return s+(p.a||0)},0);
+  var h='<div class="fc-hero fc-cut hero" style="margin-top:14px">'
+    +'<div class="hero-stats" style="margin:18px 18px 0">'
+    +'<div class="hstat fc-cut-sm"><div class="v fc-num">'+DB.players.length+'</div><div class="l">لاعب بالفريق 👥</div></div>'
+    +'<div class="hstat fc-cut-sm"><div class="v fc-num">'+playedCount+'</div><div class="l">مباراة انلعبت 🏟</div></div>'
+    +'<div class="hstat fc-cut-sm"><div class="v fc-num">'+teamGoals+'</div><div class="l">هدف إجمالي للفريق ⚽</div></div>'
+    +'<div class="hstat fc-cut-sm"><div class="v fc-num">'+teamAssists+'</div><div class="l">صناعة إجمالية للفريق 🎯</div></div>'
+    +'</div>'
+    +'<div class="hero-grid"><div>'
     +'<div class="fc-num" dir="ltr" style="font-size:13px;letter-spacing:3px;color:#3ae2ff;font-weight:700">SEASON 2026–2027 · AL KUT, IRAQ</div>'
     +'<h1><span class="en">Shrine of Ball</span></h1>'
     +'<div class="hero-sub">معبد الكرة — جماعتنا 🍓🍌 إحصائيات ومباريات وجوائز فريق FC Strawnana</div>'
-    +'<div class="hero-stats">'
-    +'<div class="hstat fc-cut-sm"><div class="v fc-num">'+DB.players.length+'</div><div class="l">لاعب بالفريق</div></div>'
-    +'<div class="hstat fc-cut-sm"><div class="v fc-num">'+DB.matches.length+'</div><div class="l">مباراة انلعبت</div></div>'
-    +'<div class="hstat fc-cut-sm"><div class="v fc-num">'+(topScorer.g||0)+'</div><div class="l">هدف الهداف · '+esc(topScorer.name)+'</div></div>'
-    +'<div class="hstat fc-cut-sm"><div class="v fc-num">'+(topEnergy.e)+'</div><div class="l">أعلى طاقة · '+esc(topEnergy.name)+'</div></div>'
-    +'</div></div>'
+    +'</div>'
     +'<div><div class="tag cyan" style="margin-bottom:8px">⭐ نجم آخر مباراة — '+esc(lm.t.replace(/\s+/g," "))+'</div>'
     +(hero?futCard(hero,true):"")
     +(goldPerf?'<div class="small" style="color:#aebedd;font-weight:800;margin-top:7px;text-align:center">فاز بالميدالية الذهبية 🥇 بتقييم <span class="fc-num" style="font-size:18px;color:#c8f542">'+(goldPerf.rt!=null?goldPerf.rt.toFixed(1):"—")+'</span> من 10</div>':"")
