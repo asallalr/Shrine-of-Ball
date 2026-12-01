@@ -9,6 +9,7 @@ const S = {
   convs: [], currentConv: null, messages: [], packs: [], gifs: [],
   ws: null, call: null, onb: { step: 'role', team: null, playerId: null },
   lbMetric: 'goals', picker: null, recording: null, theme: localStorage.getItem('sb-theme') || 'dark',
+  cdTimer: null,
 };
 document.documentElement.dataset.theme = S.theme;
 
@@ -109,6 +110,39 @@ function fmtDate(d) {
   const dt = new Date(d + 'T00:00:00');
   return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+function fmtTime(dt) {
+  if (!dt) return '';
+  const d = new Date(dt);
+  return isNaN(d) ? '' : d.toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+}
+/* ---------- upcoming matches / squads ---------- */
+function isUpcoming(m) { return m && m.status === 'upcoming'; }
+function playedMatches() { return (S.data.matches || []).filter((m) => !isUpcoming(m)); }
+function upcomingMatches() {
+  return (S.data.matches || []).filter(isUpcoming)
+    .sort((a, b) => new Date(a.dateTime || a.date) - new Date(b.dateTime || b.date));
+}
+function nextMatch() { const up = upcomingMatches(); return up.length ? up[0] : null; }
+function tartanById(id) { return (S.data.tartans || []).find((t) => t.id === Number(id)); }
+function kickoffDate(m) { return new Date(m.dateTime || (m.date + 'T00:00:00')); }
+function countdownText(m) {
+  const diff = kickoffDate(m) - Date.now();
+  if (diff <= 0) return '⏰ حان وقت المباراة!';
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const mins = Math.floor((diff % 3600000) / 60000);
+  const parts = [];
+  if (days > 0) parts.push(days + (days === 1 ? ' يوم' : days === 2 ? ' يومان' : ' أيام'));
+  if (hours > 0 || days > 0) parts.push(hours + ' ساعة');
+  parts.push(mins + ' دقيقة');
+  return '⏳ ' + parts.join(' • ');
+}
+function updateCountdown() {
+  const el = $('#next-countdown') || $('#match-countdown');
+  if (!el) return;
+  const m = matchById(Number(el.dataset.mid));
+  if (m) el.textContent = countdownText(m);
+}
 function medalNames(list, cls, label) {
   return (list || []).map((n) => `<span class="medal-tag ${cls}">${label} ${esc(n)}</span>`).join(' ');
 }
@@ -180,6 +214,7 @@ function currentRoute() {
   return { view: view || 'home', param: param || null };
 }
 function render() {
+  if (S.cdTimer) { clearInterval(S.cdTimer); S.cdTimer = null; }
   const { view, param } = currentRoute();
   S.view = view; S.param = param;
   const app = $('#app');
@@ -202,6 +237,11 @@ function render() {
   afterRender();
 }
 function afterRender() {
+  const cd = $('#next-countdown') || $('#match-countdown');
+  if (cd) {
+    updateCountdown();
+    S.cdTimer = setInterval(updateCountdown, 15000);
+  }
   const themeBtn = $('#theme-btn');
   if (themeBtn) themeBtn.onclick = () => {
     S.theme = S.theme === 'dark' ? 'light' : 'dark';
@@ -306,7 +346,8 @@ window.__onbLogin = async () => {
 /* ---------- home ---------- */
 function homeHTML() {
   const d = S.data;
-  const latest = d.matches[0];
+  const latest = playedMatches()[0];
+  const next = nextMatch();
   const topScorers = [...d.players].sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists)).slice(0, 3);
   const topEnergy = [...d.players].filter((p) => p.energy != null).sort((a, b) => b.energy - a.energy).slice(0, 3);
   const totalGoals = d.players.reduce((s, p) => s + (p.goals || 0), 0);
@@ -321,6 +362,14 @@ function homeHTML() {
       <div class="hero-stat"><div class="v">${d.tartans.length}</div><div class="k">تارتان</div></div>
     </div>
   </section>
+
+  ${next ? `<section class="section"><div class="section-title">📅 المباراة القادمة</div>
+    <button class="match-row" onclick="location.hash='#/match/${next.id}'">
+      <div><div class="title">${esc(next.title)}</div>
+      <div class="teams">${esc(next.teamAName)} × ${esc(next.teamBName)} • ${fmtDate(next.date)} ${fmtTime(next.dateTime)}${tartanById(next.tartanId) ? ' • 📍 ' + esc(tartanById(next.tartanId).name) : ''}</div></div>
+      <div class="score" id="next-countdown" data-mid="${next.id}" style="font-size:17px">${countdownText(next)}</div>
+    </button>
+  </section>` : ''}
 
   ${latest ? `<section class="section"><div class="section-title">🔥 آخر مباراة</div>
     <button class="match-row" onclick="location.hash='#/match/${latest.id}'">
@@ -437,19 +486,100 @@ function playerHTML(id) {
 }
 
 /* ---------- matches ---------- */
+function upcomingRowHTML(m) {
+  const t = tartanById(m.tartanId);
+  return `
+  <button class="match-row" onclick="location.hash='#/match/${m.id}'">
+    <div><div class="title">${esc(m.title)} <span class="medal-tag puskas">📅 قادمة</span></div>
+    <div class="teams">${esc(m.teamAName)} × ${esc(m.teamBName)} • ${fmtDate(m.date)} ${fmtTime(m.dateTime)}${t ? ' • 📍 ' + esc(t.name) : ''}</div></div>
+    <div class="score" style="font-size:15px">${countdownText(m).replace('⏳ ', '')}</div>
+  </button>`;
+}
+function playedRowHTML(m) {
+  return `
+  <button class="match-row" onclick="location.hash='#/match/${m.id}'">
+    <div><div class="title">${esc(m.title)}</div>
+    <div class="teams">${esc(m.teamAName)} × ${esc(m.teamBName)} • ${fmtDate(m.date)}</div></div>
+    <div class="score">${m.scoreA ?? '–'} – ${m.scoreB ?? '–'}</div>
+  </button>`;
+}
 function matchesHTML() {
+  const up = upcomingMatches();
+  const played = playedMatches();
   return `<section class="section"><div class="section-title">⚽ المباريات — ${S.data.matches.length}</div>
-    ${S.data.matches.map((m) => `
-      <button class="match-row" onclick="location.hash='#/match/${m.id}'">
-        <div><div class="title">${esc(m.title)}</div>
-        <div class="teams">${esc(m.teamAName)} × ${esc(m.teamBName)} • ${fmtDate(m.date)}</div></div>
-        <div class="score">${m.scoreA ?? '–'} – ${m.scoreB ?? '–'}</div>
-      </button>`).join('')}
+    ${up.length ? `<div class="section-title" style="font-size:17px">📅 مباريات قادمة — ${up.length}</div>
+    ${up.map(upcomingRowHTML).join('')}` : '<p class="muted">لا مباريات قادمة مجدولة بعد — الأدمن يجدولها من لوحة التحكم.</p>'}
+    <div class="section-title" style="font-size:17px;margin-top:16px">🏟️ مباريات لُعبت — ${played.length}</div>
+    ${played.map(playedRowHTML).join('')}
   </section>`;
+}
+function squadBlockHTML(label, names) {
+  const rows = (names || []).map((n) => {
+    const p = playerByName(n);
+    if (!p) return `<div class="prow"><b class="nm">${esc(n)}</b></div>`;
+    const mine = S.me && S.me.player.id === p.id;
+    return `<div class="prow">
+      <span class="num" style="font-size:22px;color:var(--volt);min-width:34px">#${p.jerseyNumber ?? ''}</span>
+      <span style="flex:1"><b class="nm">${esc(p.name)}</b> <span class="muted">(${esc(p.jerseyName || '')})</span><br>${posLabel(p.posCode)}</span>
+      ${mine ? '<span class="medal-tag">👈 أنت</span>' : ''}
+    </div>`;
+  }).join('');
+  return `<div class="team-block cut"><h4>${esc(label)} <span class="muted">(${(names || []).length})</span></h4>
+    ${rows || '<p class="muted">لا لاعبين بعد — الأدمن يقسّم الفرق من الأسفل.</p>'}
+  </div>`;
+}
+function squadEditorHTML(m) {
+  const assigned = {};
+  (m.teamA || []).forEach((n) => { assigned[n] = 'A'; });
+  (m.teamB || []).forEach((n) => { assigned[n] = 'B'; });
+  return `<div class="panel"><h3>🛠️ تقسيمة الفرق (أدمن)</h3>
+    <p class="muted">اختر فريق كل لاعب، ثم احفظ — التقسيمة تظهر للجميع فوراً.</p>
+    ${S.data.players.map((p) => `
+      <div class="prow"><b class="nm" style="flex:1">${esc(p.name)}</b>
+        <select data-squad="${esc(p.name)}" style="background:var(--bg2);border:1px solid var(--line);padding:6px 8px">
+          <option value="" ${!assigned[p.name] ? 'selected' : ''}>— بدون فريق</option>
+          <option value="A" ${assigned[p.name] === 'A' ? 'selected' : ''}>🍓 الفراولة</option>
+          <option value="B" ${assigned[p.name] === 'B' ? 'selected' : ''}>🍌 الموز</option>
+        </select>
+      </div>`).join('')}
+    <br><button class="btn" id="save-squad">💾 حفظ التقسيمة</button>
+    <p id="squad-msg" class="muted"></p>
+  </div>`;
+}
+function upcomingMatchHTML(m) {
+  const assigned = new Set([...(m.teamA || []), ...(m.teamB || [])]);
+  const unassigned = S.data.players.filter((p) => !assigned.has(p.name));
+  const t = tartanById(m.tartanId);
+  const logged = !!S.me;
+  const isAdmin = S.me && S.me.role === 'admin';
+  return `
+  <button class="backlink" onclick="location.hash='#/matches'">← رجوع للمباريات</button>
+  <section class="section"><div class="section-title">${esc(m.title)} <span class="medal-tag puskas">📅 قادمة</span></div>
+    <p class="section-sub">${esc(m.competition || '')} • ${fmtDate(m.date)} • ${fmtTime(m.dateTime)}${t ? ' • 📍 تارتان ' + esc(t.name) : ''}</p>
+    <p class="num" id="match-countdown" data-mid="${m.id}" style="font-size:22px;color:var(--volt)">${countdownText(m)}</p>
+  </section>
+  <section class="section"><div class="section-title" style="font-size:17px">👕 تقسيمة الفرق</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      ${squadBlockHTML(m.teamAName, m.teamA)}
+      ${squadBlockHTML(m.teamBName, m.teamB)}
+    </div>
+    ${unassigned.length ? `<div class="panel"><h3>⏳ بدون فريق بعد — ${unassigned.length}</h3>
+      <p class="muted">${unassigned.map((p) => esc(p.name)).join(' • ')}</p></div>` : ''}
+  </section>
+  ${logged ? `<div class="panel"><h3>📍 هل تحضر المباراة؟</h3>
+      <div class="row">
+        <button class="chipbtn" data-att="in">✅ أحضر</button>
+        <button class="chipbtn" data-att="out">❌ لا أحضر</button>
+        <button class="chipbtn" data-att="maybe">🤔 ربما</button>
+      </div>
+      <p id="vote-msg" class="muted"></p>
+    </div>` : '<div class="panel"><p class="muted">سجّل دخولك كلاعب لتأكيد حضورك.</p></div>'}
+  ${isAdmin ? squadEditorHTML(m) : ''}`;
 }
 function matchHTML(id) {
   const m = matchById(id);
   if (!m) return '<section class="section"><p>المباراة غير موجودة</p></section>';
+  if (isUpcoming(m)) return upcomingMatchHTML(m);
   const perfs = (S.data.performances || []).filter((x) => x.matchId === m.id);
   const teamPerf = (teamArr) => teamArr.map((n) => ({ name: n, perf: perfs.find((pf) => playerById(pf.playerId)?.name === n) })).filter((x) => x.perf);
   const teamA = teamPerf(m.teamA), teamB = teamPerf(m.teamB);
@@ -875,13 +1005,20 @@ function adminHTML() {
     <button class="btn" id="adm-add-player">إضافة اللاعب</button>
     <p id="adm-add-msg" class="muted"></p>
   </div>
-  <div class="panel"><h3>⚽ إضافة مباراة جديدة</h3>
+  <div class="panel"><h3>⚽ جدولة / إضافة مباراة</h3>
     <div class="field"><label>العنوان (مثال: Laliga العزة 06)</label><input id="adm-m-title"></div>
+    <div class="field"><label>نوع المباراة</label><select id="adm-m-kind">
+      <option value="upcoming">📅 مباراة قادمة — جدولة (بدون نتيجة)</option>
+      <option value="played">🏟️ مباراة لُعبت — مع نتيجة</option>
+    </select></div>
     <div class="admin-grid">
       <div class="field"><label>التاريخ</label><input id="adm-m-date" type="date"></div>
+      <div class="field"><label>الوقت (بتوقيت بغداد)</label><input id="adm-m-time" type="time" value="18:00" dir="ltr"></div>
       <div class="field"><label>تارتان</label><select id="adm-m-tartan"><option value="">—</option>${S.data.tartans.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>
-      <div class="field"><label>أهداف 🍓</label><input id="adm-m-sa" type="number" dir="ltr"></div>
-      <div class="field"><label>أهداف 🍌</label><input id="adm-m-sb" type="number" dir="ltr"></div>
+      <div id="adm-m-scores" style="display:contents">
+        <div class="field"><label>أهداف 🍓</label><input id="adm-m-sa" type="number" dir="ltr"></div>
+        <div class="field"><label>أهداف 🍌</label><input id="adm-m-sb" type="number" dir="ltr"></div>
+      </div>
     </div>
     <button class="btn" id="adm-add-match">إضافة المباراة + إنشاء كروبها المؤقت</button>
     <p id="adm-match-msg" class="muted"></p>
@@ -952,16 +1089,26 @@ function bindAccount() {
         await loadState(); render();
       } catch (e) { msg.textContent = 'خطأ: ' + e.message; }
     };
+    const kindSel = $('#adm-m-kind');
+    if (kindSel) {
+      const toggleScores = () => { $('#adm-m-scores').style.display = kindSel.value === 'upcoming' ? 'none' : 'contents'; };
+      kindSel.onchange = toggleScores; toggleScores();
+    }
     $('#adm-add-match').onclick = async () => {
       const msg = $('#adm-match-msg');
       try {
-        await api('/api/admin/matches', { method: 'POST', body: JSON.stringify({
+        const kind = $('#adm-m-kind').value;
+        const body = {
           title: $('#adm-m-title').value.trim(), date: $('#adm-m-date').value,
-          scoreA: $('#adm-m-sa').value === '' ? null : Number($('#adm-m-sa').value),
-          scoreB: $('#adm-m-sb').value === '' ? null : Number($('#adm-m-sb').value),
+          time: $('#adm-m-time').value || '18:00', status: kind,
           tartanId: $('#adm-m-tartan').value ? Number($('#adm-m-tartan').value) : null,
-        }) });
-        msg.textContent = 'تمت إضافة المباراة وإنشاء كروبها المؤقت ✓';
+        };
+        if (kind === 'played') {
+          body.scoreA = $('#adm-m-sa').value === '' ? null : Number($('#adm-m-sa').value);
+          body.scoreB = $('#adm-m-sb').value === '' ? null : Number($('#adm-m-sb').value);
+        }
+        await api('/api/admin/matches', { method: 'POST', body: JSON.stringify(body) });
+        msg.textContent = kind === 'upcoming' ? 'تمت جدولة المباراة القادمة ✓' : 'تمت إضافة المباراة وإنشاء كروبها المؤقت ✓';
         await loadState(); render();
       } catch (e) { msg.textContent = 'خطأ: ' + e.message; }
     };
@@ -1004,6 +1151,20 @@ function bindMatchActions() {
       } catch { toast('تعذّر تسجيل الحضور'); }
     };
   });
+  const saveSquad = $('#save-squad');
+  if (saveSquad) saveSquad.onclick = async () => {
+    const teamA = [], teamB = [];
+    $$('[data-squad]').forEach((sel) => {
+      if (sel.value === 'A') teamA.push(sel.dataset.squad);
+      else if (sel.value === 'B') teamB.push(sel.dataset.squad);
+    });
+    const msg = $('#squad-msg');
+    try {
+      await api(`/api/admin/matches/${S.param}`, { method: 'PUT', body: JSON.stringify({ teamA, teamB }) });
+      if (msg) msg.textContent = 'تم حفظ التقسيمة ✓';
+      await loadState(); render();
+    } catch (e) { if (msg) msg.textContent = 'خطأ: ' + e.message; }
+  };
 }
 
 /* ---------- boot ---------- */

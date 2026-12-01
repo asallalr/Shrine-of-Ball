@@ -40,7 +40,7 @@ function rowMatch(r) {
   if (!r) return null;
   return {
     id: r.id, seq: r.seq, title: r.title, competition: r.competition, date: r.date,
-    dateTime: r.dateTime, scoreA: r.scoreA, scoreB: r.scoreB,
+    dateTime: r.dateTime, status: r.status || 'played', scoreA: r.scoreA, scoreB: r.scoreB,
     teamAName: r.teamAName, teamBName: r.teamBName,
     teamA: JSON.parse(r.teamA || '[]'), teamB: JSON.parse(r.teamB || '[]'),
     puskas: JSON.parse(r.puskas || '[]'), gold: JSON.parse(r.gold || '[]'),
@@ -154,7 +154,7 @@ app.post('/api/admin/players/:id/code', auth.requireAdmin, (req, res) => {
 app.put('/api/admin/matches/:id', auth.requireAdmin, (req, res) => {
   const id = Number(req.params.id);
   const b = req.body || {};
-  const allowed = ['title', 'competition', 'date', 'scoreA', 'scoreB', 'teamAName', 'teamBName', 'tartanId'];
+  const allowed = ['title', 'competition', 'date', 'dateTime', 'scoreA', 'scoreB', 'teamAName', 'teamBName', 'tartanId'];
   const sets = [];
   const vals = [];
   for (const k of allowed) if (b[k] !== undefined) { sets.push(`${k} = ?`); vals.push(b[k]); }
@@ -163,20 +163,57 @@ app.put('/api/admin/matches/:id', auth.requireAdmin, (req, res) => {
   for (const k of ['puskas', 'gold', 'silver', 'bronze']) {
     if (b[k]) { sets.push(`${k} = ?`); vals.push(JSON.stringify(b[k])); }
   }
+  // A match with a final score is played, whatever its previous status was.
+  if (b.scoreA != null && b.scoreB != null) {
+    sets.push('status = ?'); vals.push('played');
+  } else if (b.status !== undefined) {
+    if (!['upcoming', 'played'].includes(b.status)) return res.status(400).json({ error: 'bad_status' });
+    sets.push('status = ?'); vals.push(b.status);
+  }
   if (!sets.length) return res.status(400).json({ error: 'nothing_to_update' });
   const before = db.prepare('SELECT title FROM matches WHERE id = ?').get(id);
   db.prepare(`UPDATE matches SET ${sets.join(', ')} WHERE id = ?`).run(...vals, id);
   logChange(req.session.playerId, `عدّل مباراة ${before ? before.title : '#' + id}`);
   res.json({ match: rowMatch(db.prepare('SELECT * FROM matches WHERE id = ?').get(id)) });
 });
+app.delete('/api/admin/matches/:id', auth.requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const m = db.prepare('SELECT title FROM matches WHERE id = ?').get(id);
+  if (!m) return res.status(404).json({ error: 'not_found' });
+  db.prepare('DELETE FROM performances WHERE matchId = ?').run(id);
+  db.prepare('DELETE FROM votes WHERE matchId = ?').run(id);
+  db.prepare('DELETE FROM attendance WHERE matchId = ?').run(id);
+  const convs = db.prepare('SELECT id FROM conversations WHERE matchId = ?').all(id);
+  for (const c of convs) {
+    db.prepare('DELETE FROM messages WHERE conversationId = ?').run(c.id);
+    db.prepare('DELETE FROM conversation_members WHERE conversationId = ?').run(c.id);
+    db.prepare('DELETE FROM conversations WHERE id = ?').run(c.id);
+  }
+  db.prepare('DELETE FROM matches WHERE id = ?').run(id);
+  logChange(req.session.playerId, `حذف مباراة: ${m.title}`);
+  res.json({ ok: true });
+});
 app.post('/api/admin/matches', auth.requireAdmin, (req, res) => {
   const b = req.body || {};
   if (!b.title || !b.date) return res.status(400).json({ error: 'title_date_required' });
+  // Scheduling: an upcoming match has a future kickoff, a tartan, and no score yet.
+  const wantUpcoming = b.status === 'upcoming';
+  let dateTime = b.dateTime || null;
+  if (b.time && b.date) dateTime = `${b.date}T${b.time}:00+03:00`; // kickoff entered in Baghdad time
+  else if (b.date && !dateTime) dateTime = `${b.date}T18:00:00+03:00`;
+  if (wantUpcoming) {
+    const kickoff = dateTime ? new Date(dateTime) : new Date(b.date + 'T00:00:00');
+    if (isNaN(kickoff) || kickoff.getTime() <= Date.now()) {
+      return res.status(400).json({ error: 'date_must_be_future' });
+    }
+  }
+  const status = wantUpcoming ? 'upcoming' : 'played';
   const seq = (db.prepare('SELECT MAX(seq) m FROM matches').get().m || 0) + 1;
-  const info = db.prepare(`INSERT INTO matches (seq, title, competition, date, scoreA, scoreB,
+  const info = db.prepare(`INSERT INTO matches (seq, title, competition, date, dateTime, status, scoreA, scoreB,
     teamAName, teamBName, teamA, teamB, puskas, gold, silver, bronze, tartanId)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', '[]', '[]', '[]', ?)`)
-    .run(seq, b.title, b.competition || 'Laliga', b.date, b.scoreA ?? null, b.scoreB ?? null,
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', '[]', '[]', '[]', ?)`)
+    .run(seq, b.title, b.competition || 'Laliga', b.date, dateTime, status,
+      wantUpcoming ? null : (b.scoreA ?? null), wantUpcoming ? null : (b.scoreB ?? null),
       b.teamAName || '🍓 الفراولة', b.teamBName || '🍌 الموز',
       JSON.stringify(b.teamA || []), JSON.stringify(b.teamB || []), b.tartanId ?? null);
   const id = Number(info.lastInsertRowid);

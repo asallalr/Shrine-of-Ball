@@ -78,11 +78,19 @@ CREATE TABLE IF NOT EXISTS changes (
 );
 `);
 
+ // Migration: matches.status ('played' | 'upcoming') for scheduled future matches.
+ // Existing rows (all played, all with scores) keep the default 'played'.
+ try {
+   const cols = db.prepare('PRAGMA table_info(matches)').all().map((c) => c.name);
+   if (!cols.includes('status')) {
+     db.exec(`ALTER TABLE matches ADD COLUMN status TEXT NOT NULL DEFAULT 'played'`);
+   }
+ } catch { /* column already exists or migration not applicable */ }
+
 function getMeta(key) {
   const row = db.prepare('SELECT value FROM meta WHERE key = ?').get(key);
   return row ? row.value : null;
-}
-function setMeta(key, value) {
+}function setMeta(key, value) {
   db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
 }
 

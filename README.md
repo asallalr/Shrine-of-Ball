@@ -27,6 +27,7 @@ Then open **http://localhost:3000** (works on any computer with Node.js ≥ 22.1
 | Voice messages | Record in-app (MediaRecorder), send, play back. Files in `data/voice/`. |
 | Voice calls | 1-1 and group calls, WebRTC with this server as the signalling channel (WebSocket). |
 | Votes & attendance | Vote for best player in a match; confirm attendance for the next match. |
+| Scheduling & squads | Admin (عمار) schedules future matches — title, date + time (Baghdad time), tartan — stored with status `upcoming` and no score. The nearest one shows as «المباراة القادمة» on Home with a live countdown (days / hours / minutes), and the matches list separates upcoming from played. For an upcoming match the admin assigns players to 🍓 الفراولة / 🍌 الموز (or leaves them unassigned) from the match page; the two squads show side by side with each player's jersey name/number, unassigned players are listed, and every player sees a 👈 «أنت» badge on his own row. Attendance confirmation works for upcoming matches too. Matches get a final score → they flip to `played` automatically. Admin can also delete a match (removes its performances, votes, attendance and temp group). |
 
 ## Environment variables (optional, in `.env`)
 

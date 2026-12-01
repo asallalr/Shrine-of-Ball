@@ -94,6 +94,62 @@ async function get(path, token) {
   if (changes.status !== 200 || !changes.j.some((c) => c.summary.includes('ميسي'))) fail('changes log: ' + JSON.stringify(changes.j).slice(0, 300));
   console.log('12. Admin changes log recorded OK (' + changes.j.length + ' entries)');
 
+  // 13. Scheduling: non-admin cannot schedule a match (403)
+  const deniedSched = await post('/api/admin/matches', tokenB, { title: 'اختبار', date: '2030-01-01', status: 'upcoming' });
+  if (deniedSched.status !== 403) fail('non-admin schedule should be 403, got ' + deniedSched.status);
+  console.log('13. Non-admin blocked from scheduling a match (403) OK');
+
+  // 14. Admin schedules an upcoming match (future date + time, tartan)
+  const sched = await post('/api/admin/matches', tokenA, { title: 'Laliga العزة 06 — اختبار', date: '2030-01-15', time: '18:00', status: 'upcoming', tartanId: 3 });
+  if (sched.status !== 200 || sched.j.match.status !== 'upcoming' || sched.j.match.scoreA != null || sched.j.match.scoreB != null) {
+    fail('schedule upcoming: ' + JSON.stringify(sched));
+  }
+  const upId = sched.j.match.id;
+  console.log('14. Admin scheduled upcoming match, id=' + upId + ', status=upcoming, dateTime=' + sched.j.match.dateTime);
+
+  // 15. Upcoming match appears in /api/state
+  const st = await get('/api/state');
+  const upInState = st.j.matches.find((m) => m.id === upId);
+  if (!upInState || upInState.status !== 'upcoming') fail('upcoming not in state');
+  console.log('15. Upcoming match present in /api/state OK');
+
+  // 16. Scheduling with a past date is rejected (400)
+  const past = await post('/api/admin/matches', tokenA, { title: 'اختبار ماضي', date: '2020-01-01', status: 'upcoming' });
+  if (past.status !== 400) fail('past upcoming should be 400, got ' + past.status);
+  console.log('16. Past-date scheduling rejected (400) OK');
+
+  // 17. Admin assigns squads (teamA/teamB); player + viewer can read them
+  const squad = await fetch(BASE + '/api/admin/matches/' + upId, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tokenA }, body: JSON.stringify({ teamA: ['عمار صلال', 'ميسي (علي حيدر)'], teamB: ['مجتبى حيدر'] }) });
+  const sq = await squad.json();
+  if (squad.status !== 200 || sq.match.teamA.length !== 2 || sq.match.teamB.length !== 1) fail('squad assign: ' + JSON.stringify(sq));
+  console.log('17. Admin assigned squads (🍓 2 / 🍌 1) OK');
+  const asPlayer = await get('/api/matches/' + upId, tokenB);
+  if (asPlayer.status !== 200 || asPlayer.j.match.teamA.length !== 2) fail('player read squads: ' + JSON.stringify(asPlayer).slice(0, 200));
+  const asViewer = await get('/api/matches/' + upId);
+  if (asViewer.status !== 200 || asViewer.j.match.teamB.length !== 1) fail('viewer read squads: ' + JSON.stringify(asViewer).slice(0, 200));
+  console.log('18. Player and viewer can read squads OK');
+
+  // 18. Non-admin cannot assign squads (403)
+  const deniedSquad = await fetch(BASE + '/api/admin/matches/' + upId, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tokenB }, body: JSON.stringify({ teamA: ['ميسي (علي حيدر)'] }) });
+  if (deniedSquad.status !== 403) fail('non-admin squad should be 403, got ' + deniedSquad.status);
+  console.log('19. Non-admin blocked from squad assignment (403) OK');
+
+  // 19. Attendance on the upcoming match works
+  const attUp = await post('/api/matches/' + upId + '/attendance', tokenB, { status: 'in' });
+  if (attUp.status !== 200) fail('attendance upcoming: ' + JSON.stringify(attUp));
+  const attCheck = await get('/api/matches/' + upId, tokenA);
+  if (!attCheck.j.attendance.some((a) => a.playerId === 1 && a.status === 'in')) fail('attendance not recorded');
+  console.log('20. Attendance on upcoming match OK');
+
+  // 20. Cleanup: admin deletes the test match (+ its temp group)
+  const del = await fetch(BASE + '/api/admin/matches/' + upId, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tokenA } });
+  if (del.status !== 200) fail('delete test match: ' + del.status);
+  const gone = await get('/api/matches/' + upId);
+  if (gone.status !== 404) fail('test match should be gone, got ' + gone.status);
+  const stAfter = await get('/api/state');
+  if (stAfter.j.matches.length !== 6) fail('expected 6 matches after cleanup, got ' + stAfter.j.matches.length);
+  console.log('21. Test match deleted, cleanup OK (6 seeded matches intact)');
+
   console.log('\nALL TESTS PASSED');
   process.exit(0);
 })().catch((e) => { console.error('FAIL:', e.message); process.exit(1); });
