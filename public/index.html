@@ -24,5 +24,13 @@
 <div id="call-overlay" class="hidden"></div>
 <div id="toast" class="hidden"></div>
 <script src="/app.js"></script>
+<script>
+/* Offline support: save a copy of the app on first online visit; silent if unsupported. */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
