@@ -147,8 +147,8 @@ async function get(path, token) {
   const gone = await get('/api/matches/' + upId);
   if (gone.status !== 404) fail('test match should be gone, got ' + gone.status);
   const stAfter = await get('/api/state');
-  if (stAfter.j.matches.length !== 6) fail('expected 6 matches after cleanup, got ' + stAfter.j.matches.length);
-  console.log('21. Test match deleted, cleanup OK (6 seeded matches intact)');
+  if (stAfter.j.matches.length !== 7) fail('expected 7 matches after cleanup, got ' + stAfter.j.matches.length);
+  console.log('21. Test match deleted, cleanup OK (7 matches intact: 6 played + Laliga 06 upcoming)');
 
   // 22. Skills privacy: viewer sees no skill data (server withholds it)
   const stViewer = await get('/api/state');
@@ -191,6 +191,19 @@ async function get(path, token) {
     fail('me should return own skills');
   }
   console.log('26. /api/auth/me returns own skills OK');
+
+  // 27. Seeded Laliga العزة 06: upcoming, correct kickoff, 11 attendees, new player present
+  const laliga6 = await get('/api/matches/7');
+  if (laliga6.status !== 200 || laliga6.j.match.status !== 'upcoming' || laliga6.j.match.dateTime !== '2026-12-02T16:00:00+03:00') {
+    fail('laliga 6 match: ' + JSON.stringify(laliga6.j.match));
+  }
+  const att6 = (laliga6.j.attendance || []).filter((a) => a.status === 'in');
+  if (att6.length !== 11) fail('laliga 6 attendance should be 11, got ' + att6.length);
+  const stAll = await get('/api/state');
+  if (stAll.j.players.length !== 27) fail('expected 27 players, got ' + stAll.j.players.length);
+  const karbala = stAll.j.players.find((p) => p.name === 'حيدر كربلاء');
+  if (!karbala || karbala.posCode !== 'CF') fail('حيدر كربلاء missing from state');
+  console.log('27. Laliga العزة 06 seeded: upcoming 2026-12-02 16:00, 11 attendees, 27 players OK');
 
   console.log('\nALL TESTS PASSED');
   process.exit(0);

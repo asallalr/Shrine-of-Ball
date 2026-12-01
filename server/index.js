@@ -142,7 +142,7 @@ app.post('/api/admin/players', auth.requireAdmin, (req, res) => {
   if (!b.name) return res.status(400).json({ error: 'name_required' });
   const info = db.prepare(`INSERT INTO players (name, jerseyName, jerseyNumber, positionLine, posCode, foot,
     energy, goals, assists, played, wins, losses, birthYear, heightCm, weightKg, idol, awards, skills)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', '{}')`).run(
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', '{}')`).run(
     b.name, b.jerseyName || null, b.jerseyNumber ?? null, b.positionLine || null, b.posCode || null,
     b.foot || null, b.energy ?? null, b.goals ?? 0, b.assists ?? 0, b.played ?? 0, b.wins ?? 0,
     b.losses ?? 0, b.birthYear ?? null, b.heightCm ?? null, b.weightKg ?? null, b.idol || null);

@@ -111,13 +111,13 @@ function seedIfEmpty() {
       JSON.stringify(p.awards), JSON.stringify(p.skills), p.codeHash);
   }
   const insM = db.prepare(`INSERT INTO matches (id, seq, title, competition, date, dateTime, scoreA, scoreB,
-    teamAName, teamBName, teamA, teamB, puskas, gold, silver, bronze, notionPageId, tartanId)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    teamAName, teamBName, teamA, teamB, puskas, gold, silver, bronze, notionPageId, tartanId, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   for (const m of seed.matches) {
     insM.run(m.id, m.seq, m.title, m.competition, m.date, m.dateTime, m.scoreA, m.scoreB,
       m.teamAName, m.teamBName, JSON.stringify(m.teamA), JSON.stringify(m.teamB),
       JSON.stringify(m.puskas), JSON.stringify(m.gold), JSON.stringify(m.silver),
-      JSON.stringify(m.bronze), m.notionPageId, m.tartanId);
+      JSON.stringify(m.bronze), m.notionPageId, m.tartanId, m.status || 'played');
   }
   const insPf = db.prepare(`INSERT INTO performances (id, playerId, matchId, goals, assists, injuries,
     star, result, team, rating, medal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -127,6 +127,10 @@ function seedIfEmpty() {
   }
   const insT = db.prepare('INSERT INTO tartans (id, name, lat, lng) VALUES (?, ?, ?, ?)');
   for (const t of seed.tartans) insT.run(t.id, t.name, t.lat, t.lng);
+  if (seed.attendance) {
+    const insA = db.prepare('INSERT OR IGNORE INTO attendance (matchId, playerId, status) VALUES (?, ?, ?)');
+    for (const a of seed.attendance) insA.run(a.matchId, a.playerId, a.status);
+  }
   // Default conversations: public group for everyone + (DMs/groups are created on demand)
   const now = Date.now();
   db.prepare(`INSERT INTO conversations (id, type, name, createdAt) VALUES (1, 'public', 'كروب جماعتنا', ?)`)

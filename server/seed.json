@@ -1746,6 +1746,30 @@
     "مراقبة لصيقة": null
    },
    "codeHash": "25e981f9c9bb9ccf770b01a6a36cf774c7da9e302299f991241dd8742154c4c1"
+  },
+  {
+   "id": 27,
+   "name": "حيدر كربلاء",
+   "notionPageId": "40935605-8e1f-8026-991f-c9c5403530c4",
+   "notionUrl": "https://app.notion.com/409356058e1f8026991fc9c5403530c4",
+   "jerseyName": "HAIDER",
+   "jerseyNumber": null,
+   "positionLine": "Attack",
+   "posCode": "CF",
+   "foot": "R",
+   "energy": null,
+   "goals": 0,
+   "assists": 0,
+   "played": 0,
+   "wins": 0,
+   "losses": 0,
+   "birthYear": 2005,
+   "heightCm": 185,
+   "weightKg": 85,
+   "idol": "🇵🇹 Cristiano Ronaldo",
+   "awards": {},
+   "skills": {},
+   "codeHash": null
   }
  ],
  "matches": [
@@ -1998,6 +2022,27 @@
    ],
    "notionPageId": "41e35605-8e1f-80b5-8ed9-ddf37157b00b",
    "tartanId": 3
+  },
+  {
+   "id": 7,
+   "seq": 7,
+   "title": "Laliga العزة 06",
+   "competition": "Laliga",
+   "date": "2026-12-02",
+   "dateTime": "2026-12-02T16:00:00+03:00",
+   "scoreA": null,
+   "scoreB": null,
+   "teamAName": "🍓 الفراولة",
+   "teamBName": "🍌 الموز",
+   "teamA": [],
+   "teamB": [],
+   "puskas": [],
+   "gold": [],
+   "silver": [],
+   "bronze": [],
+   "notionPageId": null,
+   "tartanId": 3,
+   "status": "upcoming"
   }
  ],
  "performances": [
@@ -2904,6 +2949,63 @@
    "name": "ليفربول",
    "lat": 32.52591,
    "lng": 45.83162
+  }
+ ],
+ "attendance": [
+  {
+   "matchId": 7,
+   "playerId": 4,
+   "status": "in"
+  },
+  {
+   "matchId": 7,
+   "playerId": 16,
+   "status": "in"
+  },
+  {
+   "matchId": 7,
+   "playerId": 21,
+   "status": "in"
+  },
+  {
+   "matchId": 7,
+   "playerId": 3,
+   "status": "in"
+  },
+  {
+   "matchId": 7,
+   "playerId": 19,
+   "status": "in"
+  },
+  {
+   "matchId": 7,
+   "playerId": 27,
+   "status": "in"
+  },
+  {
+   "matchId": 7,
+   "playerId": 8,
+   "status": "in"
+  },
+  {
+   "matchId": 7,
+   "playerId": 11,
+   "status": "in"
+  },
+  {
+   "matchId": 7,
+   "playerId": 12,
+   "status": "in"
+  },
+  {
+   "matchId": 7,
+   "playerId": 22,
+   "status": "in"
+  },
+  {
+   "matchId": 7,
+   "playerId": 13,
+   "status": "in"
   }
  ]
 }
