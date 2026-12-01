@@ -150,6 +150,48 @@ async function get(path, token) {
   if (stAfter.j.matches.length !== 6) fail('expected 6 matches after cleanup, got ' + stAfter.j.matches.length);
   console.log('21. Test match deleted, cleanup OK (6 seeded matches intact)');
 
+  // 22. Skills privacy: viewer sees no skill data (server withholds it)
+  const stViewer = await get('/api/state');
+  if (!stViewer.j.players.every((p) => p.skillsHidden === true && Object.keys(p.skills).length === 0)) {
+    fail('viewer should get no skills');
+  }
+  if (!stViewer.j.skillGroups || Object.keys(stViewer.j.skillGroups).length === 0) fail('skillGroups missing for viewer');
+  console.log('22. Viewer gets no skill data in /api/state OK');
+
+  // 23. Skills privacy: a player sees only their own skills
+  const stP1 = await get('/api/state', tokenB);
+  const self1 = stP1.j.players.find((p) => p.id === 1);
+  if (!self1 || self1.skillsHidden || Object.keys(self1.skills).length === 0) fail('player should see own skills');
+  if (!stP1.j.players.filter((p) => p.id !== 1).every((p) => p.skillsHidden === true && Object.keys(p.skills).length === 0)) {
+    fail('player should not see others skills');
+  }
+  console.log('23. Player sees only their own skills in /api/state OK');
+
+  // 24. Skills privacy: admin sees all skills
+  const stAdmin = await get('/api/state', tokenA);
+  if (!stAdmin.j.players.every((p) => !p.skillsHidden)) fail('admin should see all skills');
+  const selfA = stAdmin.j.players.find((p) => p.id === 1);
+  if (!selfA || Object.keys(selfA.skills).length === 0) fail('admin should see player 1 skills');
+  console.log('24. Admin sees all skills in /api/state OK');
+
+  // 25. Skills privacy on single-player endpoint
+  const otherAsP1 = await get('/api/players/2', tokenB);
+  if (otherAsP1.status !== 200 || otherAsP1.j.player.skillsHidden !== true) fail('other player skills should be hidden');
+  const selfAsP1 = await get('/api/players/1', tokenB);
+  if (selfAsP1.status !== 200 || selfAsP1.j.player.skillsHidden || Object.keys(selfAsP1.j.player.skills).length === 0) {
+    fail('own skills should be visible on /api/players/1');
+  }
+  const noAuth = await get('/api/players/1');
+  if (noAuth.j.player.skillsHidden !== true) fail('viewer should not see skills on /api/players/1');
+  console.log('25. Single-player endpoint enforces skills privacy OK');
+
+  // 26. /api/auth/me returns the owner's own skills
+  const me = await get('/api/auth/me', tokenB);
+  if (!me.j.loggedIn || me.j.player.skillsHidden || Object.keys(me.j.player.skills).length === 0) {
+    fail('me should return own skills');
+  }
+  console.log('26. /api/auth/me returns own skills OK');
+
   console.log('\nALL TESTS PASSED');
   process.exit(0);
 })().catch((e) => { console.error('FAIL:', e.message); process.exit(1); });

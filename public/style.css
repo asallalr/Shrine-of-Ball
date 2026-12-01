@@ -159,6 +159,8 @@ a { color: var(--cyan); }
 .skill .bar { flex: 1; height: 9px; background: var(--bg2); border: 1px solid var(--line); overflow: hidden; }
 .skill .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--volt)); transform: skewX(-14deg); transform-origin: right; }
 .skill .vl { width: 26px; text-align: end; font-family: var(--font-num); font-weight: 700; }
+.skill.blurred .bar i, .skill.blurred .vl { filter: blur(4px); }
+.skill.blurred { user-select: none; }
 
 /* leaderboard */
 .lb-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }

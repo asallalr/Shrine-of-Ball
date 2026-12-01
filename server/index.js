@@ -48,8 +48,17 @@ function rowMatch(r) {
     notionPageId: r.notionPageId, tartanId: r.tartanId,
   };
 }
-function publicState() {
-  const players = db.prepare('SELECT * FROM players ORDER BY name').all().map(rowPlayer);
+function visiblePlayer(r, viewer) {
+  const p = rowPlayer(r);
+  if (!p) return null;
+  // Skills privacy (server-side): only the admin and the player themself receive
+  // skill details. Everyone else gets no skill data at all + a flag to render blurred.
+  const canSee = !!viewer && (viewer.role === 'admin' || viewer.playerId === p.id);
+  if (!canSee) { p.skills = {}; p.skillsHidden = true; }
+  return p;
+}
+function publicState(viewer) {
+  const players = db.prepare('SELECT * FROM players ORDER BY name').all().map((r) => visiblePlayer(r, viewer));
   const matches = db.prepare('SELECT * FROM matches ORDER BY date DESC, seq DESC').all().map(rowMatch);
   const performances = db.prepare('SELECT * FROM performances ORDER BY matchId, playerId').all();
   const tartans = db.prepare('SELECT * FROM tartans ORDER BY id').all();
@@ -66,9 +75,9 @@ function playerName(id) {
 }
 
 /* ---------- public API ---------- */
-app.get('/api/state', (req, res) => res.json(publicState()));
+app.get('/api/state', (req, res) => res.json(publicState(auth.getSession(req))));
 app.get('/api/players/:id', (req, res) => {
-  const p = rowPlayer(db.prepare('SELECT * FROM players WHERE id = ?').get(req.params.id));
+  const p = visiblePlayer(db.prepare('SELECT * FROM players WHERE id = ?').get(req.params.id), auth.getSession(req));
   if (!p) return res.status(404).json({ error: 'not_found' });
   const perfs = db.prepare('SELECT * FROM performances WHERE playerId = ? ORDER BY matchId').all(p.id);
   const matches = db.prepare('SELECT * FROM matches').all().map(rowMatch);
@@ -78,7 +87,7 @@ app.get('/api/matches/:id', (req, res) => {
   const m = rowMatch(db.prepare('SELECT * FROM matches WHERE id = ?').get(req.params.id));
   if (!m) return res.status(404).json({ error: 'not_found' });
   const perfs = db.prepare('SELECT * FROM performances WHERE matchId = ? ORDER BY playerId').all(m.id);
-  const players = db.prepare('SELECT * FROM players').all().map(rowPlayer);
+  const players = db.prepare('SELECT * FROM players').all().map((r) => visiblePlayer(r, auth.getSession(req)));
   const votes = db.prepare('SELECT voterId, playerId FROM votes WHERE matchId = ?').all(m.id);
   const attendance = db.prepare('SELECT playerId, status FROM attendance WHERE matchId = ?').all(m.id);
   res.json({ match: m, performances: perfs, players, votes, attendance });
@@ -95,7 +104,7 @@ app.post('/api/auth/login', (req, res) => {
   if (!pid || !code) return res.status(400).json({ error: 'missing_fields' });
   if (!auth.verifyCode(pid, String(code))) return res.status(401).json({ error: 'wrong_code' });
   const { token, role } = auth.createSession(pid);
-  const player = rowPlayer(db.prepare('SELECT * FROM players WHERE id = ?').get(pid));
+  const player = visiblePlayer(db.prepare('SELECT * FROM players WHERE id = ?').get(pid), { playerId: pid, role });
   res.json({ token, role, player });
 });
 app.post('/api/auth/logout', auth.requireAuth, (req, res) => {
@@ -105,7 +114,7 @@ app.post('/api/auth/logout', auth.requireAuth, (req, res) => {
 app.get('/api/auth/me', (req, res) => {
   const s = auth.getSession(req);
   if (!s) return res.json({ loggedIn: false });
-  const player = rowPlayer(db.prepare('SELECT * FROM players WHERE id = ?').get(s.playerId));
+  const player = visiblePlayer(db.prepare('SELECT * FROM players WHERE id = ?').get(s.playerId), s);
   res.json({ loggedIn: true, role: s.role, player });
 });
 
@@ -126,7 +135,7 @@ app.put('/api/admin/players/:id', auth.requireAdmin, (req, res) => {
   if (!before) return res.status(404).json({ error: 'not_found' });
   db.prepare(`UPDATE players SET ${sets.join(', ')} WHERE id = ?`).run(...vals, id);
   logChange(req.session.playerId, `عدّل ${before.name}: ${Object.keys(b).join('، ')}`);
-  res.json({ player: rowPlayer(db.prepare('SELECT * FROM players WHERE id = ?').get(id)) });
+  res.json({ player: visiblePlayer(db.prepare('SELECT * FROM players WHERE id = ?').get(id), req.session) });
 });
 app.post('/api/admin/players', auth.requireAdmin, (req, res) => {
   const b = req.body || {};
@@ -140,7 +149,7 @@ app.post('/api/admin/players', auth.requireAdmin, (req, res) => {
   const id = Number(info.lastInsertRowid);
   db.prepare('INSERT INTO conversation_members (conversationId, playerId) VALUES (1, ?)').run(id);
   logChange(req.session.playerId, `أضاف لاعباً جديداً: ${b.name}`);
-  res.json({ player: rowPlayer(db.prepare('SELECT * FROM players WHERE id = ?').get(id)) });
+  res.json({ player: visiblePlayer(db.prepare('SELECT * FROM players WHERE id = ?').get(id), req.session) });
 });
 app.post('/api/admin/players/:id/code', auth.requireAdmin, (req, res) => {
   // (Re)assign a login code to a player — stores only its salted hash.

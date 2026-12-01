@@ -462,8 +462,17 @@ function playerHTML(id) {
     <div class="awards cut">${awardsHTML(p.awards)}</div>
   </section>
   <section class="section"><div class="section-title">📊 المهارات</div>
+    ${p.skillsHidden ? `<p class="muted">🔒 قدرات هذا اللاعب خاصة — تظهر لصاحبها فقط</p>` : ''}
     ${Object.entries(skillGroups).map(([g, names]) => {
       const avg = groupAvg(names);
+      if (p.skillsHidden) {
+        return `<div class="skill-group"><h5>${esc(g)}</h5>
+          ${names.map((n) => `
+            <div class="skill blurred"><span class="nm">${esc(n)}</span>
+              <div class="bar"><i style="width:${30 + ((n.length * 7) % 60)}%"></i></div>
+              <span class="vl">؟؟</span></div>`).join('')}
+        </div>`;
+      }
       return `<div class="skill-group"><h5>${esc(g)} ${avg != null ? `<span class="num">${avg}</span>` : ''}</h5>
         ${names.filter((n) => typeof p.skills[n] === 'number').map((n) => `
           <div class="skill"><span class="nm">${esc(n)}</span>
