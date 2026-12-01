@@ -351,15 +351,17 @@ function homeHTML() {
   const topScorers = [...d.players].sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists)).slice(0, 3);
   const topEnergy = [...d.players].filter((p) => p.energy != null).sort((a, b) => b.energy - a.energy).slice(0, 3);
   const totalGoals = d.players.reduce((s, p) => s + (p.goals || 0), 0);
+  const totalAssists = d.players.reduce((s, p) => s + (p.assists || 0), 0);
+  const playedCount = playedMatches().length;
   return `
   <section class="hero cut">
     <h1>SHRINE <span>OF BALL</span></h1>
     <div class="hero-label">FC STRAWNANA • الكوت • موسم 2026–2027</div>
     <div class="hero-stats">
       <div class="hero-stat"><div class="v">${d.players.length}</div><div class="k">لاعب</div></div>
-      <div class="hero-stat"><div class="v">${d.matches.length}</div><div class="k">مباراة</div></div>
+      <div class="hero-stat"><div class="v">${playedCount}</div><div class="k">مباراة لُعبت</div></div>
       <div class="hero-stat"><div class="v">${totalGoals}</div><div class="k">هدف</div></div>
-      <div class="hero-stat"><div class="v">${d.tartans.length}</div><div class="k">تارتان</div></div>
+      <div class="hero-stat"><div class="v">${totalAssists}</div><div class="k">صناعة</div></div>
     </div>
   </section>
 
@@ -522,21 +524,6 @@ function matchesHTML() {
     ${played.map(playedRowHTML).join('')}
   </section>`;
 }
-function squadBlockHTML(label, names) {
-  const rows = (names || []).map((n) => {
-    const p = playerByName(n);
-    if (!p) return `<div class="prow"><b class="nm">${esc(n)}</b></div>`;
-    const mine = S.me && S.me.player.id === p.id;
-    return `<div class="prow">
-      <span class="num" style="font-size:22px;color:var(--volt);min-width:34px">#${p.jerseyNumber ?? ''}</span>
-      <span style="flex:1"><b class="nm">${esc(p.name)}</b> <span class="muted">(${esc(p.jerseyName || '')})</span><br>${posLabel(p.posCode)}</span>
-      ${mine ? '<span class="medal-tag">👈 أنت</span>' : ''}
-    </div>`;
-  }).join('');
-  return `<div class="team-block cut"><h4>${esc(label)} <span class="muted">(${(names || []).length})</span></h4>
-    ${rows || '<p class="muted">لا لاعبين بعد — الأدمن يقسّم الفرق من الأسفل.</p>'}
-  </div>`;
-}
 function squadEditorHTML(m) {
   const assigned = {};
   (m.teamA || []).forEach((n) => { assigned[n] = 'A'; });
@@ -555,6 +542,54 @@ function squadEditorHTML(m) {
     <p id="squad-msg" class="muted"></p>
   </div>`;
 }
+/* ---------- pitch map (FC27 squad view) ---------- */
+function pitchLine(code) {
+  if (!code) return 2; // no recorded position -> midfield
+  if (code === 'GK') return 0;
+  if (['CB', 'LB', 'RB', 'SWP'].includes(code)) return 1;
+  if (['DMF', 'CMF', 'AMF', 'LMF', 'RMF'].includes(code)) return 2;
+  return 3; // SS, LWF, RWF, CF, ST...
+}
+function pitchMapHTML(m) {
+  const teamA = (m.teamA || []).map(playerByName).filter(Boolean);
+  const teamB = (m.teamB || []).map(playerByName).filter(Boolean);
+  if (!teamA.length && !teamB.length) {
+    return '<p class="muted">لا لاعبين بعد — الأدمن يقسّم الفرق من الأسفل.</p>';
+  }
+  const linesOf = (team) => [0, 1, 2, 3].map((ln) => team.filter((p) => pitchLine(p.posCode) === ln));
+  const aLines = linesOf(teamA), bLines = linesOf(teamB);
+  // Team A (🍓) attacks upward from the bottom half; team B (🍌) from the top half.
+  const yA = [92, 78, 64, 52], yB = [8, 22, 36, 48];
+  const marker = (p, x, y, team) => {
+    const mine = S.me && S.me.player.id === p.id;
+    return `<div class="pitch-player ${team}" style="left:${x}%;top:${y}%">
+      ${jerseyHTML(p, true)}
+      <div class="pitch-name">${esc(p.jerseyName || p.name)}${mine ? ' 👈 أنت' : ''}</div>
+    </div>`;
+  };
+  const renderLines = (lns, ys, team) => lns.map((line, li) => line.map((p, i) => {
+    const x = ((i + 1) / (line.length + 1)) * 100;
+    return marker(p, x, ys[li], team);
+  }).join('')).join('');
+  return `<div class="pitch-wrap">
+    <div class="pitch-head"><span class="pitch-team a">🍓 ${esc(m.teamAName)}</span><span class="pitch-team b">🍌 ${esc(m.teamBName)}</span></div>
+    <div class="pitch">
+      <svg class="pitch-lines" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+        <rect x="1" y="1" width="98" height="138" fill="none" stroke="#fff" stroke-width="0.7"/>
+        <line x1="1" y1="70" x2="99" y2="70" stroke="#fff" stroke-width="0.7"/>
+        <circle cx="50" cy="70" r="11" fill="none" stroke="#fff" stroke-width="0.7"/>
+        <circle cx="50" cy="70" r="0.8" fill="#fff"/>
+        <rect x="28" y="1" width="44" height="15" fill="none" stroke="#fff" stroke-width="0.7"/>
+        <rect x="38" y="1" width="24" height="6" fill="none" stroke="#fff" stroke-width="0.7"/>
+        <rect x="28" y="124" width="44" height="15" fill="none" stroke="#fff" stroke-width="0.7"/>
+        <rect x="38" y="133" width="24" height="6" fill="none" stroke="#fff" stroke-width="0.7"/>
+      </svg>
+      ${renderLines(bLines, yB, 'b')}
+      ${renderLines(aLines, yA, 'a')}
+    </div>
+    <p class="muted" style="text-align:center">التيشيرتات موزعة حسب مراكز اللاعبين — الحارس قرب مرماه والمهاجمون قرب خط الوسط</p>
+  </div>`;
+}
 function upcomingMatchHTML(m) {
   const assigned = new Set([...(m.teamA || []), ...(m.teamB || [])]);
   const unassigned = S.data.players.filter((p) => !assigned.has(p.name));
@@ -568,10 +603,7 @@ function upcomingMatchHTML(m) {
     <p class="num" id="match-countdown" data-mid="${m.id}" style="font-size:22px;color:var(--volt)">${countdownText(m)}</p>
   </section>
   <section class="section"><div class="section-title" style="font-size:17px">👕 تقسيمة الفرق</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      ${squadBlockHTML(m.teamAName, m.teamA)}
-      ${squadBlockHTML(m.teamBName, m.teamB)}
-    </div>
+    ${pitchMapHTML(m)}
     ${unassigned.length ? `<div class="panel"><h3>⏳ بدون فريق بعد — ${unassigned.length}</h3>
       <p class="muted">${unassigned.map((p) => esc(p.name)).join(' • ')}</p></div>` : ''}
   </section>
