@@ -88,6 +88,21 @@ img{display:block;max-width:100%}
 .fut-stats div{padding:6px 4px;text-align:center}
 .fut-stats .n{font-size:23px;font-weight:700;line-height:1}
 .fut-stats .l{font-size:10.5px;color:var(--dim);font-weight:800}
+/* featured player-card stats: big goals/assists + tidy uniform grid */
+.fut-hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.stat-box.stat-hero{padding:12px 6px 10px}
+.stat-box.stat-hero .ic{font-size:24px;line-height:1}
+.stat-box.stat-hero .v{font-size:34px}
+.stat-box.stat-hero .l{font-size:11.5px}
+.stat-box.stat-goals{background:linear-gradient(160deg,rgba(200,245,66,.16),rgba(200,245,66,.05));border-color:rgba(200,245,66,.55)}
+.stat-box.stat-goals .v,.stat-box.stat-goals .l{color:var(--volt)}
+.stat-box.stat-assists{background:linear-gradient(160deg,rgba(58,226,255,.16),rgba(58,226,255,.05));border-color:rgba(58,226,255,.55)}
+.stat-box.stat-assists .v,.stat-box.stat-assists .l{color:#3ae2ff}
+:root[data-theme="light"] .stat-box.stat-assists .v,:root[data-theme="light"] .stat-box.stat-assists .l{color:#007a99}
+.fut-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.fut-stat-grid .stat-box{padding:7px 4px}
+.fut-stat-grid .stat-box .v{font-size:19px}
+.fut-stat-grid .stat-box .l{font-size:10.5px}
 .grid-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:640px){.grid-cards{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:960px){.grid-cards{grid-template-columns:repeat(4,1fr)}}
@@ -336,15 +351,27 @@ function jerseyHTML(p,width,sway){
 /* ============ FUT card ============ */
 function futCard(p,hero){
   var w=hero?170:118;
+  var my=perfsOfPlayer(p.id);
+  var played=(p.pl!=null?p.pl:my.length);
+  var rts=my.filter(function(f){return f.rt!=null});
+  var rt=rts.length?(rts.reduce(function(s,f){return s+f.rt},0)/rts.length).toFixed(1):null;
+  var inj=my.reduce(function(s,f){return s+(f.inj||0)},0);
   return '<button class="fut-card fc-cut2" onclick="openProfile('+p.id+')" aria-label="ملف '+esc(p.name)+'">'
    +'<div class="fut-in"><div class="fut-energy"><div class="n fc-num">'+(p.e!=null?p.e:"—")+'</div><div class="t">ENERGY</div></div>'
    +'<div style="min-height:34px"></div>'
    +'<div class="fut-jersey">'+jerseyHTML(p,w,false)+'</div>'
    +'<div class="fut-name">'+esc(p.name)+'</div>'
    +'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'+posChip(p,true)+footLabel(p)+'</div>'
-   +'<div class="fut-stats"><div><div class="n fc-num">'+(p.g||0)+'</div><div class="l">أهداف ⚽</div></div>'
-   +'<div><div class="n fc-num">'+(p.a||0)+'</div><div class="l">صناعات 👟</div></div>'
-   +'<div><div class="n fc-num">'+contrib(p)+'</div><div class="l">مساهمات 🥅</div></div></div>'
+   +'<div class="fut-hero-stats">'
+   +'<div class="stat-box stat-hero stat-goals fc-cut-sm"><div class="ic">⚽</div><div class="v fc-num">'+(p.g||0)+'</div><div class="l">أهداف</div></div>'
+   +'<div class="stat-box stat-hero stat-assists fc-cut-sm"><div class="ic">👟</div><div class="v fc-num">'+(p.a||0)+'</div><div class="l">صناعات</div></div>'
+   +'</div>'
+   +'<div class="fut-stat-grid">'
+   +statBox(contrib(p),"مساهمات 🥅")
+   +statBox(played,"مباريات 🏟️")
+   +statBox(rt!=null?rt:"—","التقييم ⭐")
+   +statBox(inj,"إصابات 🩼")
+   +'</div>'
    +'</div></button>';
 }
 function secTitle(txt){return '<div class="sec-title"><span class="fc-head"><span class="fc-slash"></span>'+txt+'</span></div>'}
