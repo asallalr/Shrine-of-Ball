@@ -198,12 +198,12 @@ async function get(path, token) {
     fail('laliga 6 match: ' + JSON.stringify(laliga6.j.match));
   }
   const att6 = (laliga6.j.attendance || []).filter((a) => a.status === 'in');
-  if (att6.length !== 12) fail('laliga 6 attendance should be 12, got ' + att6.length);
+  if (att6.length !== 13) fail('laliga 6 attendance should be 13, got ' + att6.length);
   const stAll = await get('/api/state');
   if (stAll.j.players.length !== 27) fail('expected 27 players, got ' + stAll.j.players.length);
   const karbala = stAll.j.players.find((p) => p.name === 'حيدر كربلاء');
   if (!karbala || karbala.posCode !== 'CF') fail('حيدر كربلاء missing from state');
-  console.log('27. Laliga العزة 06 seeded: upcoming 2026-12-02 16:00, 12 attendees, 27 players OK');
+  console.log('27. Laliga العزة 06 seeded: upcoming 2026-12-02 16:00, 13 attendees, 27 players OK');
 
   console.log('\nALL TESTS PASSED');
   process.exit(0);
