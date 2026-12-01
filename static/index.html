@@ -731,5 +731,13 @@ setInterval(tickCountdowns,1000);
 showApp();
 
 </script>
+<script>
+/* Offline support: save a copy of the app on first online visit; silent if unsupported. */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
