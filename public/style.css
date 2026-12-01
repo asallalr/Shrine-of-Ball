@@ -257,3 +257,19 @@ html[data-theme="light"] .msg.mine { background: #e3f3c8; border-color: #b8d97a;
 .digi-num{font-family:'Orbitron',ui-monospace,'Cascadia Mono',Consolas,'Courier New',monospace;font-weight:700;font-size:32px;line-height:1.15;color:var(--volt);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 6px;min-width:58px;text-align:center;letter-spacing:1px}
 .digi-lab{font-size:12px;color:var(--muted);margin-top:5px}
 .digi-sep{font-family:'Orbitron',ui-monospace,'Cascadia Mono',Consolas,'Courier New',monospace;font-weight:700;font-size:28px;color:var(--volt);line-height:1.15;padding-top:9px}
+
+/* featured player-card stats: big goals/assists + tidy uniform grid */
+.fut .hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.fut .stat-hero { padding: 12px 6px 10px; }
+.fut .stat-hero .ic { font-size: 24px; line-height: 1; }
+.fut .stat-hero .v { font-size: 34px; }
+.fut .stat-hero .k { font-size: 11.5px; font-weight: 800; }
+.fut .stat-goals { background: linear-gradient(160deg, rgba(200,243,29,.16), rgba(200,243,29,.05)); border-color: rgba(200,243,29,.55); }
+.fut .stat-goals .v, .fut .stat-goals .k { color: var(--volt); }
+.fut .stat-assists { background: linear-gradient(160deg, rgba(126,231,245,.16), rgba(126,231,245,.05)); border-color: rgba(126,231,245,.55); }
+.fut .stat-assists .v, .fut .stat-assists .k { color: var(--cyan); }
+html[data-theme="light"] .fut .stat-goals .v, html[data-theme="light"] .fut .stat-goals .k { color: #5a7d00; }
+html[data-theme="light"] .fut .stat-assists .v, html[data-theme="light"] .fut .stat-assists .k { color: #007a99; }
+.fut .stat-grid .stat-box { padding: 7px 4px; }
+.fut .stat-grid .stat-box .v { font-size: 20px; color: var(--text); }
+.fut .stat-grid .stat-box .k { font-size: 10.5px; }

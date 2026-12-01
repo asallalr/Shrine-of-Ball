@@ -404,12 +404,27 @@ function homeHTML() {
   </section>`;
 }
 function futCardHTML(p) {
+  const perfs = (S.data.performances || []).filter((x) => x.playerId === p.id);
+  const rated = perfs.filter((x) => x.rating != null);
+  const avg = rated.length ? (rated.reduce((s, x) => s + x.rating, 0) / rated.length).toFixed(1) : '–';
+  const inj = perfs.reduce((s, x) => s + (x.injuries || 0), 0);
+  const played = p.played ?? perfs.length;
+  const contrib = (p.goals || 0) + (p.assists || 0);
   return `<div class="fut cut" onclick="location.hash='#/player/${p.id}'">
     <div class="energy"><div class="v">${p.energy ?? '–'}</div><div class="k">الطاقة</div></div>
     <div class="pos">${esc(p.posCode || '')}</div>
     ${jerseyHTML(p, true)}
     <div class="pname">${esc(p.name)}</div>
-    <div class="pstats"><span>⚽ <b>${p.goals || 0}</b></span><span>🎯 <b>${p.assists || 0}</b></span><span>🏟️ <b>${p.played || 0}</b></span></div>
+    <div class="hero-stats">
+      <div class="stat-box stat-hero stat-goals"><div class="ic">⚽</div><div class="v">${p.goals || 0}</div><div class="k">أهداف</div></div>
+      <div class="stat-box stat-hero stat-assists"><div class="ic">👟</div><div class="v">${p.assists || 0}</div><div class="k">صناعات</div></div>
+    </div>
+    <div class="stat-grid" style="margin-top:8px">
+      <div class="stat-box"><div class="v">${contrib}</div><div class="k">مساهمات 🥅</div></div>
+      <div class="stat-box"><div class="v">${played}</div><div class="k">مباريات 🏟️</div></div>
+      <div class="stat-box"><div class="v">${avg}</div><div class="k">التقييم ⭐</div></div>
+      <div class="stat-box"><div class="v">${inj}</div><div class="k">إصابات 🩼</div></div>
+    </div>
   </div>`;
 }
 
