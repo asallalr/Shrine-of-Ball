@@ -128,20 +128,19 @@ function kickoffDate(m) { return new Date(m.dateTime || (m.date + 'T00:00:00'));
 function countdownText(m) {
   const diff = kickoffDate(m) - Date.now();
   if (diff <= 0) return '⏰ حان وقت المباراة!';
-  const days = Math.floor(diff / 86400000);
-  const hours = Math.floor((diff % 86400000) / 3600000);
-  const mins = Math.floor((diff % 3600000) / 60000);
-  const parts = [];
-  if (days > 0) parts.push(days + (days === 1 ? ' يوم' : days === 2 ? ' يومان' : ' أيام'));
-  if (hours > 0 || days > 0) parts.push(hours + ' ساعة');
-  parts.push(mins + ' دقيقة');
-  return '⏳ ' + parts.join(' • ');
+  const s = Math.floor(diff / 1000);
+  const days = Math.floor(s / 86400);
+  const hours = Math.floor((s % 86400) / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  const u = (v, l) => `<span class="digi-unit"><span class="digi-num">${String(v).padStart(2, '0')}</span><span class="digi-lab">${l}</span></span>`;
+  return `<span class="digi-clock">${u(days, 'يوم')}<span class="digi-sep">:</span>${u(hours, 'ساعة')}<span class="digi-sep">:</span>${u(mins, 'دقيقة')}<span class="digi-sep">:</span>${u(secs, 'ثانية')}</span>`;
 }
 function updateCountdown() {
   const el = $('#next-countdown') || $('#match-countdown');
   if (!el) return;
   const m = matchById(Number(el.dataset.mid));
-  if (m) el.textContent = countdownText(m);
+  if (m) el.innerHTML = countdownText(m);
 }
 function medalNames(list, cls, label) {
   return (list || []).map((n) => `<span class="medal-tag ${cls}">${label} ${esc(n)}</span>`).join(' ');
@@ -240,7 +239,7 @@ function afterRender() {
   const cd = $('#next-countdown') || $('#match-countdown');
   if (cd) {
     updateCountdown();
-    S.cdTimer = setInterval(updateCountdown, 15000);
+    S.cdTimer = setInterval(updateCountdown, 1000);
   }
   const themeBtn = $('#theme-btn');
   if (themeBtn) themeBtn.onclick = () => {
@@ -416,7 +415,9 @@ function futCardHTML(p) {
 
 /* ---------- players ---------- */
 function playersHTML() {
-  const sorted = [...S.data.players].sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists));
+  const perfCount = {};
+  (S.data.performances || []).forEach((x) => { perfCount[x.playerId] = (perfCount[x.playerId] || 0) + 1; });
+  const sorted = [...S.data.players].sort((a, b) => (perfCount[b.id] || 0) - (perfCount[a.id] || 0));
   return `<section class="section"><div class="section-title">👕 اللاعبون — ${S.data.players.length}</div>
     <p class="section-sub">اضغط على أي بطاقة لفتح ملف اللاعب</p>
     <div class="pgrid">${sorted.map(futCardHTML).join('')}</div>

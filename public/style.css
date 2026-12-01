@@ -250,3 +250,10 @@ html[data-theme="light"] .msg.mine { background: #e3f3c8; border-color: #b8d97a;
 .backlink { display: inline-block; margin: 12px 14px 0; color: var(--cyan); font-weight: 700; cursor: pointer; background: none; border: none; font-size: 14px; }
 .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .kbd { background: var(--chip); border: 1px solid var(--line); padding: 1px 7px; font-size: 12px; direction: ltr; display: inline-block; }
+
+/* digital clock countdown */
+.digi-clock{display:flex;align-items:flex-start;gap:7px;direction:ltr;justify-content:center;margin-top:4px}
+.digi-unit{display:flex;flex-direction:column;align-items:center;min-width:58px}
+.digi-num{font-family:'Orbitron',ui-monospace,'Cascadia Mono',Consolas,'Courier New',monospace;font-weight:700;font-size:32px;line-height:1.15;color:var(--volt);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 6px;min-width:58px;text-align:center;letter-spacing:1px}
+.digi-lab{font-size:12px;color:var(--muted);margin-top:5px}
+.digi-sep{font-family:'Orbitron',ui-monospace,'Cascadia Mono',Consolas,'Courier New',monospace;font-weight:700;font-size:28px;color:var(--volt);line-height:1.15;padding-top:9px}
