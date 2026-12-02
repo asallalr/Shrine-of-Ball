@@ -505,7 +505,7 @@ function playerHTML(id) {
       return `<button class="match-row" onclick="location.hash='#/match/${pf.matchId}'">
         <div><div class="title">${esc(m ? m.title : 'مباراة')}</div>
         <div class="teams">${m ? fmtDate(m.date) : ''} • ${pf.result === 'W' ? 'فوز' : pf.result === 'L' ? 'خسارة' : 'تعادل'}${pf.star ? ' • ⭐ نجم المباراة' : ''}</div></div>
-        <div class="score">${pf.goals}⚽ ${pf.assists}🎯</div>
+        <div class="score">${pf.goals}⚽ ${pf.assists}👟</div>
       </button>`;
     }).join('') : '<p class="muted">لا مباريات مسجلة بعد</p>'}
   </section>
@@ -648,7 +648,7 @@ function matchHTML(id) {
           <b class="nm">${esc(name)}</b>
           ${perf.star ? '<span class="medal-tag">⭐ نجم</span>' : ''}
           ${perf.medal ? `<span class="medal-tag">${esc(perf.medal)}</span>` : ''}
-          <span class="st">⚽ ${perf.goals} • 🎯 ${perf.assists}${perf.injuries ? ' • 🤕 ' + perf.injuries : ''} • تقييم <b class="num">${perf.rating ?? '–'}</b></span>
+          <span class="st">⚽ ${perf.goals} • 👟 ${perf.assists}${perf.injuries ? ' • 🤕 ' + perf.injuries : ''} • تقييم <b class="num">${perf.rating ?? '–'}</b></span>
           ${perf.rating != null ? `<div class="ratebar"><i style="width:${(perf.rating / 10) * 100}%"></i></div>` : ''}
         </div>`;
       }).join('') || '<p class="muted">لا بيانات أداء</p>'}
@@ -683,7 +683,7 @@ function matchHTML(id) {
 
 /* ---------- leaderboard ---------- */
 const LB_METRICS = [
-  ['goals', '⚽ أهداف'], ['assists', '🎯 أسيست'], ['energy', '⚡ طاقة'],
+  ['goals', '⚽ أهداف'], ['assists', '👟 أسيست'], ['energy', '⚡ طاقة'],
   ['rating', '⭐ تقييم'], ['played', '🏟️ مشاركات'], ['wins', '🏆 انتصارات'],
 ];
 function lbValue(p, metric) {
